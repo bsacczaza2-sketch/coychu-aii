@@ -1,4 +1,3 @@
-
 import os
 import logging
 import threading
@@ -385,8 +384,9 @@ def process_message(
         )
 
         log.error(
-            "Gemini request failed: HTTP %s",
-            status
+            "Gemini HTTP ERROR: status=%s body=%s",
+            status,
+            response.text[:3000] if response is not None else "No response"
         )
 
         if status == 429:
