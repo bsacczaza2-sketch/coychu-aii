@@ -161,24 +161,26 @@ def process_message(message, business_connection_id=None):
     try:
         answer = ask_gemini(history_key, text)
         telegram_send(chat_id, answer, business_connection_id)
-    except requests.HTTPError as exc:
-        status = exc.response.status_code if exc.response is not None else "unknown"
-        log.warning("Upstream HTTP error: %s", status)
-        if status == 429:
-            msg = "Сейчас достигнут лимит запросов ИИ. Попробуй немного позже."
-        elif status in (401, 403):
-            msg = "ИИ-сервис не авторизован. Администратору нужно проверить API-ключ."
-        else:
-            msg = "Сервис ИИ временно недоступен. Попробуй позже."
-        telegram_send(chat_id, msg, business_connection_id)
-    except Exception:
-        log.exception("Failed to process incoming message")
-        try:
-            telegram_send(
-                chat_id,
-                "Не получилось обработать сообщение. Попробуй ещё раз позже.",
-                business_connection_id,
-            )
+    
+except requests.HTTPError as exc:
+    status = exc.response.status_code if exc.response is not None else "unknown"
+
+    if exc.response is not None:
+        log.error("Gemini HTTP %s: %s", status, exc.response.text[:1500])
+
+    log.warning("Upstream HTTP error: %s", status)
+
+    if status == 429:
+        msg = "Сейчас достигнут лимит запросов ИИ. Попробуй немного позже."
+    elif status in (401, 403):
+        msg = "ИИ-сервис не авторизован. Администратору нужно проверить API-ключ."
+    elif status == 400:
+        msg = "Ошибка запроса к ИИ. Администратору нужно проверить настройки Gemini."
+    else:
+        msg = "Сервис ИИ временно недоступен. Попробуй позже."
+
+    telegram_send(chat_id, msg, business_connection_id)
+
         except Exception:
             log.exception("Could not send fallback response")
 
